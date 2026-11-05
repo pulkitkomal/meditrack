@@ -101,6 +101,23 @@ class ReadingIn(BaseModel):
         return doc
 
 
+class WaterIntakeIn(BaseModel):
+    """A single fluid intake log for dialysis fluid monitoring (millilitres)."""
+    amount_ml: int = Field(..., ge=1, le=5000)
+    timestamp: Optional[datetime] = None
+
+    @model_validator(mode="after")
+    def validate_timestamp(self):
+        if self.timestamp is not None:
+            ts = self.timestamp
+            if ts.tzinfo is not None:
+                ts = ts.astimezone(timezone.utc).replace(tzinfo=None)
+            if ts > datetime.utcnow() + timedelta(minutes=5):
+                raise ValueError("Intake time cannot be in the future")
+            self.timestamp = ts
+        return self
+
+
 class LabValueUpdate(BaseModel):
     """A user's correction to one AI-extracted lab value."""
     test: Optional[ShortText] = None

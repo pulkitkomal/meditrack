@@ -15,7 +15,7 @@ interface ProfilePageProps {
 }
 
 const BLOOD_TYPES = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
-const CONDITION_SUGGESTIONS = ["Type 2 diabetes", "Type 1 diabetes", "Hypertension", "Heart disease", "Thyroid disorder", "Kidney disease", "Anemia", "Liver disease"];
+const CONDITION_SUGGESTIONS = ["Type 2 diabetes", "Type 1 diabetes", "Hypertension", "Heart disease", "Thyroid disorder", "Kidney disease", "Dialysis", "Anemia", "Liver disease"];
 const ALLERGY_SUGGESTIONS = ["Penicillin", "Sulfa drugs", "Aspirin", "Peanuts", "Shellfish", "Latex"];
 
 const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;

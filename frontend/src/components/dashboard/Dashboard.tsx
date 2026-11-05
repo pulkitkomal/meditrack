@@ -11,10 +11,13 @@ const InsightsTab = lazy(() => import("./InsightsTab"));
 const ChatPage = lazy(() => import("./ChatPage"));
 const ProfilePage = lazy(() => import("./ProfilePage"));
 const ReadingsTab = lazy(() => import("./ReadingsTab"));
+const WaterIntakeTab = lazy(() => import("./WaterIntakeTab"));
 import BottomNav from "../ui/BottomNav";
 import ChatWidget from "./ChatWidget";
 
-type TabId = "overview" | "documents" | "insights" | "chat" | "profile" | "readings" | "add";
+type TabId = "overview" | "documents" | "insights" | "chat" | "profile" | "readings" | "water" | "add";
+
+const WATER_NAV = { id: "water", label: "Water", icon: "M12 3.5c-3.5 4.5-6 7.7-6 10.5a6 6 0 0012 0c0-2.8-2.5-6-6-10.5z" };
 
 const NAV_ITEMS = [
     { id: "overview", label: "Home", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
@@ -25,6 +28,9 @@ const NAV_ITEMS = [
     { id: "profile", label: "Settings", icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" }
 ];
 
+const hasDialysis = (conditions?: string[]) =>
+  (conditions || []).some((c) => c.toLowerCase().includes("dialysis"));
+
 const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) => void }) => {
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabId>((searchParams.get("tab") as TabId) || "overview");
@@ -33,6 +39,7 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
   const [chatOpen, setChatOpen] = useState(false);
   const report = useReportDownload();
   const navigate = useNavigate();
+  const showWater = hasDialysis(user.medical_conditions);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -45,10 +52,20 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
 
   useEffect(() => {
     const tab = searchParams.get("tab");
-    if (tab && ["overview", "readings", "documents", "insights", "chat", "profile"].includes(tab)) {
+    const allowed = ["overview", "readings", "documents", "insights", "chat", "profile", ...(showWater ? ["water"] : [])];
+    if (tab && allowed.includes(tab)) {
       setActiveTab(tab as TabId);
+    } else if (tab === "water" && !showWater) {
+      setActiveTab("overview");
     }
-  }, [searchParams]);
+  }, [searchParams, showWater]);
+
+  useEffect(() => {
+    if (activeTab === "water" && !showWater) {
+      setActiveTab("overview");
+      navigate("?tab=overview", { replace: true });
+    }
+  }, [activeTab, showWater, navigate]);
 
   const handleTabChange = (tab: string) => {
     if (tab === "add") {
@@ -85,6 +102,8 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
         return <OverviewTab onNavigate={handleTabChange} userConditions={user.medical_conditions || []} />;
       case "readings":
         return <ReadingsTab />;
+      case "water":
+        return showWater ? <WaterIntakeTab /> : <OverviewTab onNavigate={handleTabChange} userConditions={user.medical_conditions || []} />;
       case "documents":
         return <DocumentsTab />;
       case "insights":
@@ -96,7 +115,9 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
     }
   };
 
-  const navItems = NAV_ITEMS;
+  const navItems = showWater
+    ? [...NAV_ITEMS.slice(0, 2), WATER_NAV, ...NAV_ITEMS.slice(2)]
+    : NAV_ITEMS;
 
   if (activeTab === "chat" && isMobile) {
     return (
@@ -202,6 +223,7 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
             <h1 className="text-xl font-bold text-slate-800">
               {activeTab === "overview" && "Health at a Glance"}
               {activeTab === "readings" && "Your Vitals"}
+              {activeTab === "water" && "Water Intake"}
               {activeTab === "documents" && "My Records"}
               {activeTab === "insights" && "Health Insights"}
               {activeTab === "chat" && "Health Assistant"}
@@ -245,7 +267,7 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      {isMobile && <BottomNav activeTab={activeTab} onTabChange={handleTabChange} />}
+      {isMobile && <BottomNav activeTab={activeTab} onTabChange={handleTabChange} showWater={showWater} />}
 
       {/* Chat Widget - Desktop only */}
       {!isMobile && <ChatWidget isOpen={chatOpen} onToggle={() => setChatOpen(!chatOpen)} />}

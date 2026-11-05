@@ -77,6 +77,34 @@ export const readingsService = {
   remove: (id: string) => api.delete(`/readings/${id}`)
 };
 
+export interface WaterIntakeEntry {
+  id: string;
+  amount_ml: number;
+  timestamp: string;
+  source: string;
+}
+
+export interface WaterToday {
+  date: string;
+  timezone: string;
+  total_ml: number;
+  entries: WaterIntakeEntry[];
+  presets_ml: number[];
+}
+
+export interface WaterHistoryDay {
+  date: string;
+  total_ml: number;
+  count: number;
+}
+
+export const waterIntakeService = {
+  today: () => api.get<WaterToday>("/water-intake/today"),
+  history: (days = 30) => api.get<{ timezone: string; days: WaterHistoryDay[] }>("/water-intake/history", { params: { days } }),
+  add: (amount_ml: number, timestamp?: string) => api.post<WaterIntakeEntry>("/water-intake/", { amount_ml, timestamp }),
+  remove: (id: string) => api.delete(`/water-intake/${id}`),
+};
+
 export const telegramService = {
   getConfig: () => api.get("/telegram/config"),
   updateConfig: (data: any) => api.put("/telegram/config", data),

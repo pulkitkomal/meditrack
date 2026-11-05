@@ -4,7 +4,8 @@ from app.services.storage import delete_stored_file
 logger = logging.getLogger("medical-records-app")
 
 USER_OWNED_COLLECTIONS = [
-    "documents", "analysis_results", "analysis_tasks", "document_chunks", "health_readings", "token_usage", "chat_conversations",
+    "documents", "analysis_results", "analysis_tasks", "document_chunks", "health_readings",
+    "water_intake", "token_usage", "chat_conversations",
 ]
 
 

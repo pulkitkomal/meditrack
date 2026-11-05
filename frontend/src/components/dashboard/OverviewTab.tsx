@@ -94,6 +94,7 @@ const OverviewTab = ({ onNavigate, userConditions = [] }: OverviewTabProps) => {
   }
 
   const tracksVitals = userConditions.some(c => /diabet|hypertension|blood pressure|heart|kidney/i.test(c));
+  const hasDialysis = userConditions.some(c => /dialysis/i.test(c));
   const readingStale = !lastReading || Date.now() - lastReading.getTime() > 24 * 60 * 60 * 1000;
   const shownFlags = flags.slice(0, 4);
   const attentionCount = shownFlags.length + (activeTasks ? 1 : 0) + (failedTasks ? 1 : 0) + (tracksVitals && readingStale ? 1 : 0);
@@ -156,9 +157,12 @@ const OverviewTab = ({ onNavigate, userConditions = [] }: OverviewTabProps) => {
         )}
       </section>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className={`grid grid-cols-2 ${hasDialysis ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-3`}>
         <QuickAction icon="M12 4v16m8-8H4" label="Add record" onClick={() => onNavigate?.("documents")} />
         <QuickAction icon="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" label="Log reading" onClick={() => onNavigate?.("readings")} />
+        {hasDialysis && (
+          <QuickAction icon="M12 3.5c-3.5 4.5-6 7.7-6 10.5a6 6 0 0012 0c0-2.8-2.5-6-6-10.5z" label="Log water" onClick={() => onNavigate?.("water")} />
+        )}
         <QuickAction icon="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" label="Ask assistant" onClick={() => onNavigate?.("chat")} />
         <QuickAction
           icon="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
