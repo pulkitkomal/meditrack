@@ -5,7 +5,7 @@ logger = logging.getLogger("medical-records-app")
 
 USER_OWNED_COLLECTIONS = [
     "documents", "analysis_results", "analysis_tasks", "document_chunks", "health_readings",
-    "water_intake", "token_usage", "chat_conversations",
+    "water_intake", "dialysis_schedule", "token_usage", "chat_conversations",
 ]
 
 

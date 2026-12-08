@@ -12,19 +12,20 @@ const ChatPage = lazy(() => import("./ChatPage"));
 const ProfilePage = lazy(() => import("./ProfilePage"));
 const ReadingsTab = lazy(() => import("./ReadingsTab"));
 const WaterIntakeTab = lazy(() => import("./WaterIntakeTab"));
+const DialysisScheduleTab = lazy(() => import("./DialysisScheduleTab"));
 import BottomNav from "../ui/BottomNav";
 import ChatWidget from "./ChatWidget";
 
-type TabId = "overview" | "documents" | "insights" | "chat" | "profile" | "readings" | "water" | "add";
+type TabId = "overview" | "documents" | "insights" | "chat" | "profile" | "readings" | "water" | "dialysis" | "add";
 
 const WATER_NAV = { id: "water", label: "Water", icon: "M12 3.5c-3.5 4.5-6 7.7-6 10.5a6 6 0 0012 0c0-2.8-2.5-6-6-10.5z" };
+const DIALYSIS_NAV = { id: "dialysis", label: "Dialysis", icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" };
 
 const NAV_ITEMS = [
     { id: "overview", label: "Home", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
     { id: "readings", label: "Vitals", icon: "M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" },
     { id: "documents", label: "Records", icon: "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" },
     { id: "insights", label: "Insights", icon: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" },
-    { id: "chat", label: "Assistant", icon: "M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" },
     { id: "profile", label: "Settings", icon: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" }
 ];
 
@@ -39,7 +40,9 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
   const [chatOpen, setChatOpen] = useState(false);
   const report = useReportDownload();
   const navigate = useNavigate();
-  const showWater = hasDialysis(user.medical_conditions);
+  const showDialysisFeatures = hasDialysis(user.medical_conditions);
+  const showWater = showDialysisFeatures;
+  const showDialysis = showDialysisFeatures;
 
   useEffect(() => {
     const checkMobile = () => {
@@ -52,20 +55,29 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
 
   useEffect(() => {
     const tab = searchParams.get("tab");
-    const allowed = ["overview", "readings", "documents", "insights", "chat", "profile", ...(showWater ? ["water"] : [])];
+    const allowed = [
+      "overview",
+      "readings",
+      "documents",
+      "insights",
+      "chat",
+      "profile",
+      ...(showWater ? ["water"] : []),
+      ...(showDialysis ? ["dialysis"] : []),
+    ];
     if (tab && allowed.includes(tab)) {
       setActiveTab(tab as TabId);
-    } else if (tab === "water" && !showWater) {
+    } else if ((tab === "water" && !showWater) || (tab === "dialysis" && !showDialysis)) {
       setActiveTab("overview");
     }
-  }, [searchParams, showWater]);
+  }, [searchParams, showWater, showDialysis]);
 
   useEffect(() => {
-    if (activeTab === "water" && !showWater) {
+    if ((activeTab === "water" && !showWater) || (activeTab === "dialysis" && !showDialysis)) {
       setActiveTab("overview");
       navigate("?tab=overview", { replace: true });
     }
-  }, [activeTab, showWater, navigate]);
+  }, [activeTab, showWater, showDialysis, navigate]);
 
   const handleTabChange = (tab: string) => {
     if (tab === "add") {
@@ -104,6 +116,8 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
         return <ReadingsTab />;
       case "water":
         return showWater ? <WaterIntakeTab /> : <OverviewTab onNavigate={handleTabChange} userConditions={user.medical_conditions || []} />;
+      case "dialysis":
+        return showDialysis ? <DialysisScheduleTab /> : <OverviewTab onNavigate={handleTabChange} userConditions={user.medical_conditions || []} />;
       case "documents":
         return <DocumentsTab />;
       case "insights":
@@ -115,8 +129,12 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
     }
   };
 
-  const navItems = showWater
-    ? [...NAV_ITEMS.slice(0, 2), WATER_NAV, ...NAV_ITEMS.slice(2)]
+  const dialysisNavItems = [
+    ...(showWater ? [WATER_NAV] : []),
+    ...(showDialysis ? [DIALYSIS_NAV] : []),
+  ];
+  const navItems = dialysisNavItems.length
+    ? [...NAV_ITEMS.slice(0, 2), ...dialysisNavItems, ...NAV_ITEMS.slice(2)]
     : NAV_ITEMS;
 
   if (activeTab === "chat" && isMobile) {
@@ -204,15 +222,26 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
                 </div>
                 <span className="font-bold text-slate-800">Sehat</span>
               </div>
-              <button
-                onClick={() => handleTabChange("profile")}
-                className="p-2 hover:bg-glass-tint rounded-glass-sm"
-                aria-label="Settings and account"
-              >
-                <svg className="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handleTabChange("chat")}
+                  className="p-2 hover:bg-glass-tint rounded-glass-sm"
+                  aria-label="Ask assistant"
+                >
+                  <svg className="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => handleTabChange("profile")}
+                  className="p-2 hover:bg-glass-tint rounded-glass-sm"
+                  aria-label="Settings and account"
+                >
+                  <svg className="w-6 h-6 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
         </header>
@@ -224,6 +253,7 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
               {activeTab === "overview" && "Health at a Glance"}
               {activeTab === "readings" && "Your Vitals"}
               {activeTab === "water" && "Water Intake"}
+              {activeTab === "dialysis" && "Dialysis Schedule"}
               {activeTab === "documents" && "My Records"}
               {activeTab === "insights" && "Health Insights"}
               {activeTab === "chat" && "Health Assistant"}
@@ -267,7 +297,14 @@ const Dashboard = ({ user, setUser }: { user: User; setUser: (u: User | null) =>
       </div>
 
       {/* Mobile Bottom Navigation */}
-      {isMobile && <BottomNav activeTab={activeTab} onTabChange={handleTabChange} showWater={showWater} />}
+      {isMobile && (
+        <BottomNav
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          showWater={showWater}
+          showDialysis={showDialysis}
+        />
+      )}
 
       {/* Chat Widget - Desktop only */}
       {!isMobile && <ChatWidget isOpen={chatOpen} onToggle={() => setChatOpen(!chatOpen)} />}

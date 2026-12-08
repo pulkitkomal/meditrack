@@ -118,6 +118,21 @@ class WaterIntakeIn(BaseModel):
         return self
 
 
+class DialysisScheduleIn(BaseModel):
+    """A planned dialysis session date/time with an optional note (create and update)."""
+    next_date: date
+    time: TimeOfDay
+    notes: Optional[str] = Field(None, max_length=1000)
+
+    @field_validator("notes")
+    @classmethod
+    def normalize_notes(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+
 class LabValueUpdate(BaseModel):
     """A user's correction to one AI-extracted lab value."""
     test: Optional[ShortText] = None

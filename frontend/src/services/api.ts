@@ -105,6 +105,28 @@ export const waterIntakeService = {
   remove: (id: string) => api.delete(`/water-intake/${id}`),
 };
 
+export interface DialysisScheduleEntry {
+  id: string;
+  next_date: string;
+  time: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DialysisScheduleInput {
+  next_date: string;
+  time: string;
+  notes?: string | null;
+}
+
+export const dialysisScheduleService = {
+  list: () => api.get<DialysisScheduleEntry[]>("/dialysis-schedule/"),
+  create: (data: DialysisScheduleInput) => api.post<DialysisScheduleEntry>("/dialysis-schedule/", data),
+  update: (id: string, data: DialysisScheduleInput) => api.put<DialysisScheduleEntry>(`/dialysis-schedule/${id}`, data),
+  remove: (id: string) => api.delete(`/dialysis-schedule/${id}`),
+};
+
 export const telegramService = {
   getConfig: () => api.get("/telegram/config"),
   updateConfig: (data: any) => api.put("/telegram/config", data),
